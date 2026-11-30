@@ -273,6 +273,16 @@ export interface Campaign {
   tier: Tier;
   packageId: string;
   deliverables: string;
+  /** Platforms the brand wants posted on. Drives the icon row on a board card. */
+  platforms: Platform[];
+  /**
+   * Display-only mock: the commission rate the brand advertises alongside the
+   * fee. Nothing in the app pays it out — there is no affiliate logic anywhere.
+   * 0 means the brand did not set one, and the card shows an em dash.
+   */
+  commissionPct: number;
+  /** Simulated hour the campaign announcement went up, for "newest" on the board. */
+  announcedAt: number;
   /** Private: only the matched leader sees these, after the confidentiality tick. */
   fullBrief: string;
   attachments: Attachment[];
@@ -284,6 +294,13 @@ export interface Campaign {
   ndaAccepted: boolean;
   companyConfirmedLeader: boolean;
   direction: Direction | null;
+  /**
+   * The leader's own words about the team they are after, written when they post
+   * the clan. Public on the clan announcement: it is what a creator reads first.
+   */
+  teamBrief: string;
+  /** Simulated hour the clan announcement went up, or null before it is posted. */
+  clanPostedAt: number | null;
   slots: Slot[];
   candidates: Candidate[];
   codesUsed: number;

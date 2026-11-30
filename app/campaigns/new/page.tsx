@@ -14,13 +14,22 @@ import {
   CAMPAIGN_TYPES,
   CATEGORIES,
   PACKAGES,
+  PLATFORMS,
   REGIONS,
   SEGMENTS,
   SKIN_TYPES,
   TIERS,
 } from "@/lib/catalog";
 import { fromDateInput, toDateInput } from "@/lib/time";
-import type { Attachment, Category, Region, Segment, SkinType, Tier } from "@/lib/types";
+import type {
+  Attachment,
+  Category,
+  Platform,
+  Region,
+  Segment,
+  SkinType,
+  Tier,
+} from "@/lib/types";
 
 function fileSize(bytes: number): string {
   if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -65,6 +74,7 @@ export default function CreateCampaignPage() {
     tier: "Micro",
     packageId: "starter",
     deliverables: "",
+    platforms: ["TikTok", "Instagram"],
     fullBrief: "",
     attachments: [],
   }));
@@ -110,6 +120,10 @@ export default function CreateCampaignPage() {
     }
     if (step === 2 && form.audience.segments.length === 0) {
       setError("Pick at least one audience segment.");
+      return;
+    }
+    if (step === 3 && form.platforms.length === 0) {
+      setError("Pick at least one platform.");
       return;
     }
     if (step === 3 && form.budgetMin > form.budgetMax) {
@@ -295,6 +309,27 @@ export default function CreateCampaignPage() {
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <SectionLabel>Platforms</SectionLabel>
+              <ToggleGroup>
+                {PLATFORMS.map((p) => (
+                  <Toggle
+                    key={p}
+                    pressed={form.platforms.includes(p as Platform)}
+                    onClick={() =>
+                      set(
+                        "platforms",
+                        form.platforms.includes(p as Platform)
+                          ? form.platforms.filter((v) => v !== p)
+                          : [...form.platforms, p as Platform],
+                      )
+                    }
+                  >
+                    {p}
+                  </Toggle>
+                ))}
+              </ToggleGroup>
             </div>
             <div className="flex flex-col gap-2">
               <SectionLabel>Package</SectionLabel>

@@ -2,7 +2,12 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { MAX_FIXES, OFFER_HOURS, REFERRAL_CODES_PER_CAMPAIGN } from "./catalog";
+import {
+  MAX_FIXES,
+  OFFER_HOURS,
+  REFERRAL_CODES_PER_CAMPAIGN,
+  TEAM_BRIEF_MAX,
+} from "./catalog";
 import { fitFor } from "./fit";
 import { seed } from "./seed";
 import type {
@@ -19,6 +24,7 @@ import type {
   Deadlines,
   Direction,
   Member,
+  Platform,
   Preferences,
   Scene,
   Slot,
@@ -224,6 +230,7 @@ export interface NewCampaignInput {
   tier: Tier;
   packageId: string;
   deliverables: string;
+  platforms: Platform[];
   fullBrief: string;
   attachments: Attachment[];
 }
@@ -272,7 +279,12 @@ interface StoreState {
   declineLeadOffer: (campaignId: string) => void;
   acceptNda: (campaignId: string) => void;
   saveDirection: (campaignId: string, direction: Omit<Direction, "status" | "v">, submit: boolean) => string | null;
-  postClan: (campaignId: string, slots: NewSlotInput[], leaderFee: number) => string | null;
+  postClan: (
+    campaignId: string,
+    slots: NewSlotInput[],
+    leaderFee: number,
+    teamBrief: string,
+  ) => string | null;
   inviteCreator: (campaignId: string, slotId: string, creatorId: string, note: string) => string | null;
 
   /* creator: joining */
@@ -443,6 +455,10 @@ export const useStore = create<StoreState>()(
             tier: input.tier,
             packageId: input.packageId,
             deliverables: input.deliverables,
+            platforms: input.platforms,
+            // Display-only mock; a brand sets no commission through this form.
+            commissionPct: 0,
+            announcedAt: db.now,
             fullBrief: input.fullBrief,
             attachments: input.attachments,
             stage: "open",
@@ -452,6 +468,8 @@ export const useStore = create<StoreState>()(
             ndaAccepted: false,
             companyConfirmedLeader: false,
             direction: null,
+            teamBrief: "",
+            clanPostedAt: null,
             slots: [],
             candidates: [],
             codesUsed: 0,
@@ -680,12 +698,18 @@ export const useStore = create<StoreState>()(
           return null;
         },
 
-        postClan: (campaignId, slots, leaderFee) => {
+        postClan: (campaignId, slots, leaderFee, teamBrief) => {
           if (slots.length === 0) return "Add at least one slot.";
           if (slots.some((s) => !s.title.trim())) return "Every slot needs a title.";
+          const brief = teamBrief.trim();
+          if (!brief) return "Write a team brief: what kind of team are you after?";
+          if (brief.length > TEAM_BRIEF_MAX)
+            return `Keep the team brief under ${TEAM_BRIEF_MAX} characters.`;
           edit((db) => {
             const campaign = findCampaign(db, campaignId);
             if (!campaign) return;
+            campaign.teamBrief = brief;
+            campaign.clanPostedAt = db.now;
             campaign.slots = slots.map((s, i) => ({
               id: `s${i + 1}`,
               title: s.title,
@@ -1025,7 +1049,20 @@ export const useStore = create<StoreState>()(
         },
       };
     },
-    { name: "kolab-demo-v2", version: 1 },
+    {
+      name: "kolab-demo-v2",
+      // Bumped when the campaign shape changes: the announcement boards added
+      // platforms, a commission figure, posting times and the leader's team
+      // brief. Demo data is seed data, so an older saved demo is reseeded
+      // rather than patched field by field.
+      version: 2,
+      migrate: (persisted, from) => {
+        if (from >= 2) return persisted as StoreState;
+        const session = (persisted as Partial<StoreState> | undefined)?.session;
+        // Keep whoever was signed in, so a reload does not drop out of the demo.
+        return { db: seed(), session: session ?? { userId: null } } as StoreState;
+      },
+    },
   ),
 );
 

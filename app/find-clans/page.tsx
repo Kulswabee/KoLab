@@ -1,110 +1,165 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, SectionLabel } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/flower";
+import { useMemo, useState } from "react";
+import { ClanAnnouncementCard } from "@/components/campaign/announcement-card";
 import { Page, PageHeading } from "@/components/layout/app-shell";
-import { fitFor, fitTone } from "@/lib/fit";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ChipSelect, ChipToggle, FilterBar } from "@/components/ui/chip-select";
+import { EmptyState } from "@/components/ui/flower";
+import {
+  bestSlot,
+  clanCategories,
+  clanPlatforms,
+  FITS_ME,
+  inSlotFeeBand,
+  joinGate,
+  openSlots,
+  topSlotFee,
+} from "@/lib/boards";
+import { CATEGORIES, CLAN_SORTS, PLATFORMS, SLOT_FEE_BANDS } from "@/lib/catalog";
 import { useMe } from "@/lib/hooks";
-import { findCompany, useStore } from "@/lib/store";
-import { fmtDate, money } from "@/lib/time";
+import { findCreator, useStore } from "@/lib/store";
+import type { Platform } from "@/lib/types";
 
-/** Posted clans, ranked by how well each open slot fits this creator. */
+type Sort = (typeof CLAN_SORTS)[number]["id"];
+
+/**
+ * Clan announcements: Clan Leaders to creators. This is the only board a normal
+ * creator joins work through — they never apply to a brand directly.
+ */
 export default function FindClansPage() {
   const me = useMe();
   const db = useStore((s) => s.db);
 
-  if (me.role !== "creator" || !me.creator) {
+  const [category, setCategory] = useState("All");
+  const [platform, setPlatform] = useState("All");
+  const [band, setBand] = useState("All");
+  const [fitsMe, setFitsMe] = useState(false);
+  const [sort, setSort] = useState<Sort>("fit");
+
+  const creator = me.creator;
+  const gate = joinGate(db, me);
+
+  const rows = useMemo(() => {
+    const list = db.campaigns
+      .filter((c) => c.stage === "recruiting" && openSlots(c).length > 0)
+      .filter((c) => category === "All" || clanCategories(c).includes(category))
+      .filter(
+        (c) => platform === "All" || clanPlatforms(c).includes(platform as Platform),
+      )
+      .filter((c) => band === "All" || inSlotFeeBand(c, band))
+      .map((campaign) => ({
+        campaign,
+        best: bestSlot(creator, openSlots(campaign)),
+      }))
+      .filter((row) => !fitsMe || (row.best?.fit.score ?? 0) >= FITS_ME);
+
+    return list.sort((a, b) => {
+      if (sort === "newest") return (b.campaign.clanPostedAt ?? 0) - (a.campaign.clanPostedAt ?? 0);
+      if (sort === "fee") return topSlotFee(b.campaign) - topSlotFee(a.campaign);
+      return (b.best?.fit.score ?? 0) - (a.best?.fit.score ?? 0);
+    });
+  }, [db.campaigns, creator, category, platform, band, fitsMe, sort]);
+
+  if (me.role !== "creator" || !creator) {
     return (
       <Page narrow="md">
-        <PageHeading kicker="Find clan" title="Creators" emphasis="only" />
+        <PageHeading kicker="Clan announcements" title="Creators" emphasis="only" />
         <Card>
-          <p className="text-[15px]">Switch to a creator account to browse clans.</p>
+          <p className="text-[15px]">Switch to a creator account to read the clan board.</p>
         </Card>
       </Page>
     );
   }
 
-  const creator = me.creator;
-
-  const rows = db.campaigns
-    .filter((c) => c.stage === "recruiting")
-    .flatMap((campaign) =>
-      campaign.slots
-        .filter((slot) => !slot.memberId)
-        .map((slot) => ({ campaign, slot, fit: fitFor(creator, slot) })),
-    )
-    .sort((a, b) => b.fit.score - a.fit.score);
-
   return (
     <Page>
-      <PageHeading kicker="Find clan · to join" title="Clans" emphasis="recruiting" />
+      <PageHeading kicker="Clan announcements · to join" title="Clans" emphasis="recruiting" />
 
-      {!creator.prefs.set ? (
-        <Card className="border-warning">
-          <SectionLabel className="text-warning">Set your preferences</SectionLabel>
-          <p className="text-[15px]">
-            Requests are matched on your preferences. Set them once and KoLab can rank you properly.
-          </p>
-          <div>
-            <Link href="/preferences" className={buttonVariants()}>
-              Set preferences
+      {gate.kind !== "ok" ? (
+        <Card className="border-warning gap-3 sm:flex-row sm:items-center">
+          <p className="min-w-0 flex-1 text-[15px]">{gate.reason}</p>
+          {gate.action ? (
+            <Link href={gate.action.href} className={buttonVariants({ variant: "ghost" })}>
+              {gate.action.label}
             </Link>
-          </div>
+          ) : null}
         </Card>
       ) : null}
 
+      <FilterBar>
+        <ChipSelect
+          label="Category"
+          value={category}
+          active={category !== "All"}
+          onChange={setCategory}
+        >
+          <option value="All">All categories</option>
+          {CATEGORIES.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </ChipSelect>
+
+        <ChipSelect
+          label="Platform"
+          value={platform}
+          active={platform !== "All"}
+          onChange={setPlatform}
+        >
+          <option value="All">Any platform</option>
+          {PLATFORMS.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </ChipSelect>
+
+        <ChipSelect label="Fee per slot" value={band} active={band !== "All"} onChange={setBand}>
+          <option value="All">Any fee</option>
+          {SLOT_FEE_BANDS.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </ChipSelect>
+
+        <ChipToggle pressed={fitsMe} onClick={() => setFitsMe((v) => !v)}>
+          Fits me
+        </ChipToggle>
+
+        <span className="hidden flex-1 sm:block" />
+
+        <ChipSelect
+          label="Sort by"
+          value={sort}
+          active={sort !== "fit"}
+          onChange={(v) => setSort(v as Sort)}
+        >
+          {CLAN_SORTS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </ChipSelect>
+      </FilterBar>
+
       {rows.length === 0 ? (
         <EmptyState
-          title="No clans are recruiting"
-          text="When a Clan Leader posts a clan, its open slots appear here, ranked for you."
+          title="No clans match"
+          text="When a Clan Leader posts a clan, their announcement appears here, ranked for you."
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {rows.map(({ campaign, slot, fit }) => {
-            const company = findCompany(db, campaign.companyId);
-            return (
-              <Card key={`${campaign.id}-${slot.id}`}>
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <strong className="truncate">{slot.title}</strong>
-                    <span className="truncate text-[13px] text-text-muted">
-                      {campaign.product} · {company?.name} · {campaign.type}
-                    </span>
-                  </div>
-                  <Badge tone={fitTone(fit.score)}>{fit.score}% fit</Badge>
-                </div>
-
-                <p className="text-[15px] text-text-muted">{slot.angle}</p>
-
-                <div className="flex flex-wrap gap-2">
-                  {fit.reasons
-                    .filter((r) => r.hit)
-                    .slice(0, 3)
-                    .map((r) => (
-                      <Badge key={r.label} tone="accent">
-                        {r.label}
-                      </Badge>
-                    ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 text-[13px] text-text-muted">
-                  <span>
-                    {money(slot.fee)} · storyboard due {fmtDate(slot.deadline)}
-                  </span>
-                  <span className="flex-1" />
-                  <Link
-                    href={`/find-clans/${campaign.id}`}
-                    className={buttonVariants({ variant: "ghost", size: "sm" })}
-                  >
-                    View clan
-                  </Link>
-                </div>
-              </Card>
-            );
-          })}
+          {rows.map(({ campaign, best }) => (
+            <ClanAnnouncementCard
+              key={campaign.id}
+              campaign={campaign}
+              leader={findCreator(db, campaign.leaderId)}
+              best={best}
+              viewerId={me.id}
+              gate={gate}
+            />
+          ))}
         </div>
       )}
     </Page>

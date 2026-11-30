@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Panel, SectionLabel } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Toggle, ToggleGroup } from "@/components/ui/toggle";
-import { CATEGORIES, PACKAGES, PLATFORMS, SEGMENTS, STYLES } from "@/lib/catalog";
+import {
+  CATEGORIES,
+  PACKAGES,
+  PLATFORMS,
+  SEGMENTS,
+  STYLES,
+  TEAM_BRIEF_MAX,
+} from "@/lib/catalog";
 import { useStore, type NewSlotInput } from "@/lib/store";
 import { fromDateInput, money, toDateInput } from "@/lib/time";
 import type { Campaign, Category, Platform, Segment, Style } from "@/lib/types";
@@ -36,7 +43,10 @@ export function PostClanForm({ campaign }: { campaign: Campaign }) {
   const [leaderFee, setLeaderFee] = useState(
     Math.round((campaign.budgetMin / (wanted + 1)) * 1.6),
   );
+  const [teamBrief, setTeamBrief] = useState(campaign.teamBrief);
   const [error, setError] = useState("");
+
+  const briefLeft = TEAM_BRIEF_MAX - teamBrief.length;
 
   const setSlot = (index: number, patch: Partial<NewSlotInput>) =>
     setSlots((list) => list.map((s, i) => (i === index ? { ...s, ...patch } : s)));
@@ -66,6 +76,30 @@ export function PostClanForm({ campaign }: { campaign: Campaign }) {
         The brand asked for a {pack?.name} package: {pack?.creators} creators including you. Each
         slot carries its own angle, requirements and fee. Creators see the slots on Find Clan.
       </p>
+
+      <Panel className="gap-3">
+        <SectionLabel>Your team brief</SectionLabel>
+        <p className="text-[13px] text-text-muted">
+          Two or three lines in your own words: the kind of team you want. This is the first thing a
+          creator reads on your clan announcement.
+        </p>
+        <Field
+          label="What kind of team are you after?"
+          hint={
+            briefLeft >= 0
+              ? `${briefLeft} characters left`
+              : `${Math.abs(briefLeft)} characters over the limit`
+          }
+        >
+          <Textarea
+            value={teamBrief}
+            maxLength={TEAM_BRIEF_MAX}
+            onChange={(e) => setTeamBrief(e.target.value)}
+            className="min-h-20"
+            placeholder="Looking for three Gen Z creators who film fast in daylight and are comfortable on camera without a script."
+          />
+        </Field>
+      </Panel>
 
       {slots.map((slot, i) => (
         <Panel key={i} className="gap-3">
@@ -205,7 +239,7 @@ export function PostClanForm({ campaign }: { campaign: Campaign }) {
               setError("The fees add up to more than the brand's budget.");
               return;
             }
-            const failure = postClan(campaign.id, slots, leaderFee);
+            const failure = postClan(campaign.id, slots, leaderFee, teamBrief);
             setError(failure ?? "");
           }}
         >

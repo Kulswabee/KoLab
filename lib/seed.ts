@@ -417,6 +417,21 @@ export function seed(): Db {
       region: "Bangkok",
       rating: 4.3,
     }),
+    // Free and experienced, so the second recruiting clan has a leader of its own.
+    creator({
+      n: 21,
+      name: "Namo",
+      platform: "TikTok",
+      followers: 52000,
+      engagement: 7.4,
+      segments: ["Students", "Men's grooming"],
+      categories: ["Body care", "Wellness"],
+      styles: ["Vlog", "Tutorial"],
+      region: "Bangkok",
+      rating: 4.7,
+      history: [past("Fresh Start Body Wash", "Lumi Cosmetics", "Awareness", "Clan Leader", 4.7)],
+      experienced: true,
+    }),
   ];
 
   const companies: Company[] = [
@@ -466,6 +481,9 @@ export function seed(): Db {
     tier: "Micro",
     packageId: "starter",
     deliverables: "",
+    platforms: ["TikTok", "Instagram"],
+    commissionPct: 0,
+    announcedAt: -48,
     fullBrief: "",
     attachments: [],
     stage: "open",
@@ -475,6 +493,8 @@ export function seed(): Db {
     ndaAccepted: false,
     companyConfirmedLeader: false,
     direction: null,
+    teamBrief: "",
+    clanPostedAt: null,
     slots: [],
     candidates: [],
     codesUsed: 0,
@@ -512,6 +532,8 @@ export function seed(): Db {
     tier: "Micro",
     packageId: "standard",
     deliverables: "1 hero video per creator, 2 supporting clips, 1 photo set",
+    platforms: ["TikTok", "Instagram"],
+    announcedAt: -36,
     fullBrief:
       "Launch window is the second week of term. The serum's hero claim is 48-hour hydration; do not claim acne treatment. Mention the 'first drop' discount only in captions, never on screen. Competitor mentions are not allowed. Samples ship two weeks before the start date.",
     attachments: [file("dewy-glow-brand-guideline.pdf", "2.4 MB"), file("product-shots.zip", "18.6 MB")],
@@ -553,6 +575,8 @@ export function seed(): Db {
     tier: "Nano",
     packageId: "starter",
     deliverables: "One feedback report per creator: rating, written review, before and after photos",
+    platforms: ["Instagram", "YouTube"],
+    announcedAt: -120,
     fullBrief:
       "Testers must have used no new actives for two weeks before starting. Photos on day 1, 7 and 14 in the same light. Honest negatives are welcome and must not be edited out.",
     attachments: [file("rice-water-ingredient-sheet.pdf", "1.1 MB")],
@@ -593,6 +617,11 @@ export function seed(): Db {
     tier: "Micro",
     packageId: "starter",
     deliverables: "3 videos per creator and one clan duet challenge",
+    platforms: ["TikTok", "Instagram", "YouTube"],
+    announcedAt: -240,
+    teamBrief:
+      "I want three creators who can film a real first reaction in daylight and keep it under fifteen seconds. Comfortable on camera without a script.",
+    clanPostedAt: -96,
     fullBrief:
       "Six shades, each creator takes two. The duet challenge runs in week two. Do not compare with other brands by name.",
     attachments: [file("velvet-shade-guide.pdf", "3.2 MB")],
@@ -728,6 +757,11 @@ export function seed(): Db {
     tier: "Nano",
     packageId: "starter",
     deliverables: "One feedback report per creator with before and after photos",
+    platforms: ["Instagram", "YouTube"],
+    announcedAt: -480,
+    teamBrief:
+      "Looking for creators with sensitive or acne-prone skin who will keep an honest fourteen-day diary, photograph it in the same light each day, and say it plainly if the cream does nothing.",
+    clanPostedAt: -384,
     fullBrief:
       "Three skin types, 14 days each. Report the negatives. Photos must use the same light on day 1, 7 and 14.",
     attachments: [file("cica-ingredient-sheet.pdf", "960 KB")],
@@ -810,6 +844,12 @@ export function seed(): Db {
     tier: "Micro",
     packageId: "starter",
     deliverables: "2 videos per creator",
+    platforms: ["TikTok", "YouTube"],
+    commissionPct: 8,
+    announcedAt: -600,
+    teamBrief:
+      "Two creators who test a primer under full makeup and film the eight-hour check honestly, including the parts that slip.",
+    clanPostedAt: -504,
     fullBrief: "No white cast is the hero claim. SPF label must appear in the first 3 seconds.",
     attachments: [file("sunveil-approved-claims.pdf", "1.8 MB")],
     stage: "tracking",
@@ -853,13 +893,140 @@ export function seed(): Db {
     ],
   };
 
+  /* 6-8. More announcements on the campaign board, so the filters and the
+     sorting have something to act on. */
+  const k6: Campaign = {
+    ...base("k6", "c3", "Barrier Repair Balm"),
+    type: "Product feedback",
+    category: "Skincare",
+    objective: "Hear from sensitive-skin testers before the pharmacy listing.",
+    audience: audience(["Sensitive skin", "New mums"], ["Skincare"], "Sensitive", ["Bangkok", "Central"], 25, 40),
+    budgetMin: 28000,
+    budgetMax: 38000,
+    start: 240,
+    end: 960,
+    deadlines: { direction: 120, storyboard: 264, content: 432, posts: 504 },
+    tier: "Nano",
+    packageId: "starter",
+    deliverables: "One 14-day diary per creator, 3 photos a week",
+    platforms: ["Instagram"],
+    announcedAt: -12,
+    fullBrief:
+      "Testers must stop other actives for the fortnight. The balm is a barrier product, not a treatment: no eczema or dermatitis claims anywhere.",
+    attachments: [file("barrier-balm-testing-protocol.pdf", "1.1 MB")],
+    feed: [{ t: -12, who: "Lumi Cosmetics", text: "Campaign created and sent to KoLab.", kind: "" }],
+  };
+
+  const k7: Campaign = {
+    ...base("k7", "c1", "Sunrise Lip Oil"),
+    type: "Awareness",
+    category: "Makeup",
+    objective: "Put the lip oil in front of students ahead of the festival season.",
+    audience: audience(["Students"], ["Makeup", "Fashion"], "Any", ["Nationwide"], 18, 28),
+    budgetMin: 60000,
+    budgetMax: 85000,
+    start: 336,
+    end: 1056,
+    deadlines: { direction: 168, storyboard: 360, content: 528, posts: 600 },
+    tier: "Mid",
+    packageId: "plus",
+    deliverables: "2 videos and 1 photo set per creator",
+    platforms: ["TikTok", "Instagram", "YouTube"],
+    announcedAt: -72,
+    fullBrief:
+      "Eight creators, four shades, two each. The gloss must be shown in daylight; studio lighting flattens the shimmer. No mention of the discontinued previous formula.",
+    attachments: [file("sunrise-shade-cards.pdf", "4.8 MB")],
+    feed: [{ t: -72, who: "Glow Beauty", text: "Campaign created and sent to KoLab.", kind: "" }],
+  };
+
+  const k8: Campaign = {
+    ...base("k8", "c2", "Daily Body Veil"),
+    type: "Sales",
+    category: "Body care",
+    objective: "Drive first purchases through tracked links during the mid-month sale.",
+    audience: audience(["Office workers", "Students"], ["Body care", "Wellness"], "Any", ["Bangkok"], 22, 35),
+    budgetMin: 55000,
+    budgetMax: 65000,
+    start: 192,
+    end: 744,
+    deadlines: { direction: 108, storyboard: 240, content: 384, posts: 456 },
+    tier: "Micro",
+    packageId: "standard",
+    // Left unset on purpose: the board shows an em dash rather than inventing one.
+    platforms: ["TikTok", "Instagram"],
+    commissionPct: 12,
+    announcedAt: -6,
+    fullBrief:
+      "Tracked links only, one code per creator. Sale pricing may not appear on screen before the sale opens. Mock data: nothing in this prototype pays a commission out.",
+    attachments: [],
+    feed: [{ t: -6, who: "Hana Skin", text: "Campaign created and sent to KoLab.", kind: "" }],
+  };
+
+  /* 9. A second clan recruiting, so the clan board ranks more than one. */
+  const k9: Campaign = {
+    ...base("k9", "c3", "Cloud Mist Body Lotion"),
+    type: "Awareness",
+    category: "Body care",
+    objective: "Make the lotion the easy answer for after-gym dryness.",
+    audience: audience(["Students", "Men's grooming"], ["Body care", "Wellness"], "Any", ["Bangkok", "Central"], 18, 32),
+    budgetMin: 55000,
+    budgetMax: 75000,
+    start: -48,
+    end: 672,
+    deadlines: { direction: -12, storyboard: 144, content: 312, posts: 384 },
+    tier: "Mid",
+    packageId: "starter",
+    deliverables: "2 videos per creator plus one before-and-after photo set",
+    platforms: ["TikTok", "YouTube"],
+    announcedAt: -336,
+    stage: "recruiting",
+    leaderId: "u21",
+    leaderFee: 20000,
+    ndaAccepted: true,
+    companyConfirmedLeader: true,
+    codesUsed: 0,
+    leadApps: [
+      app(
+        "u21",
+        "The thirty-second routine: lotion on before the gym bag is even packed.",
+        "Fresh Start Body Wash for Lumi Cosmetics.",
+        "My audience is students and men's grooming, which is exactly this product's gap.",
+        "accepted",
+        -360,
+      ),
+    ],
+    direction: direction(
+      "The thirty-second routine: dry skin handled before you have left the changing room.",
+      "On in thirty seconds, soft all day.",
+      "Gym light and daylight, no gloss, real skin texture. Reference boards: morning runs, locker rooms.",
+      "2 videos per creator plus one before-and-after photo set",
+      "Film the texture close up; show the pump count; tag #ThirtySecondRoutine",
+      "No airbrushing the skin; no before-and-after that changes the lighting; no medical claims",
+      "approved",
+      "",
+      1,
+    ),
+    teamBrief:
+      "Two creators who train and will film in a real changing room, not a studio. Show the texture honestly, and say so if it feels greasy.",
+    clanPostedAt: -24,
+    slots: [
+      slot("s1", "Post-gym TikTok", "The thirty-second routine, filmed in the changing room", ["Body care"], ["Students"], ["TikTok"], ["Vlog"], 9500, 144),
+      slot("s2", "Men's grooming YouTube", "Where a lotion fits into a bare-minimum routine", ["Body care", "Wellness"], ["Men's grooming"], ["YouTube"], ["Tutorial", "Review"], 11000, 144),
+      slot("s3", "Texture close-up set", "The pump, the spread, the finish", ["Body care"], ["Students"], ["TikTok"], ["Photo set", "Editing"], 13000, 144),
+    ],
+    feed: [
+      { t: -360, who: "KoLab team", text: "Matched Namo as Clan Leader.", kind: "ok" },
+      { t: -24, who: "Namo", text: "Posted the clan with 3 open slots.", kind: "ok" },
+    ],
+  };
+
   const db: Db = {
     now: 0,
     nextId: 100,
     creators,
     companies,
     admins,
-    campaigns: [k1, k2, k3, k4, k5],
+    campaigns: [k1, k2, k3, k4, k5, k6, k7, k8, k9],
     notifications: [
       { id: 1, to: "a1", text: "3 creators applied to lead Dewy Glow Serum. Match a Clan Leader.", t: -20, read: false, href: "/admin" },
       { id: 2, to: "a1", text: "5 candidates are waiting for selection on Velvet Lip Tint.", t: -30, read: false, href: "/admin" },

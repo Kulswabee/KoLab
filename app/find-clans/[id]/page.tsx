@@ -79,6 +79,13 @@ export default function ClanPostPage() {
           </Link>
         </div>
 
+        {campaign.teamBrief ? (
+          <Panel className="border border-accent/40">
+            <SectionLabel className="text-accent">The team the leader wants</SectionLabel>
+            <p className="text-[15px] leading-relaxed">{campaign.teamBrief}</p>
+          </Panel>
+        ) : null}
+
         {direction ? (
           <>
             <Panel>
