@@ -44,12 +44,26 @@ export function LogoSymbol({
 /**
  * Lockup proportions, measured off the brand artwork: against a mark of
  * height 1, the wordmark stands 0.604 tall from baseline to ascender and sits
- * 0.433 away from the mark. Poppins carries about 0.72 of its em above the
- * baseline, which is what turns that cap height back into a font size.
+ * 0.433 away from the mark. "KoLab" set in Poppins Medium measures 0.749 of
+ * its font size from baseline to ascender, which turns that height back into
+ * a font size — and at a matching height it comes within 2% of the artwork's
+ * own wordmark, so Poppins is the face to set it in.
  */
 const WORDMARK_HEIGHT = 0.604;
-const WORDMARK_GAP = 0.433;
-const POPPINS_ASCENT = 0.72;
+const POPPINS_ASCENT = 0.749;
+
+/**
+ * Three corrections, each measured by rendering the lockup against the
+ * artwork rather than guessed:
+ * - the artwork's wordmark is set a touch open, where the UI face is tracked
+ *   tight, so the letters need spacing back out to reach the artwork's width;
+ * - a flex gap runs from the mark to the text box, but the artwork's 0.433 is
+ *   ink to ink, and the K carries a left side bearing inside that box;
+ * - the artwork sits its wordmark slightly below the mark's centre line.
+ */
+const WORDMARK_TRACKING = 0.017;
+const WORDMARK_GAP = 0.364;
+const WORDMARK_DROP = 0.024;
 
 /** Symbol plus wordmark: the primary identity. */
 export function Logo({
@@ -69,10 +83,12 @@ export function Logo({
       <LogoSymbol size={size} />
       {withWordmark ? (
         <span
-          className="font-medium leading-none tracking-[-0.01em] text-text"
+          className="font-medium leading-none text-text"
           style={{
             fontSize: (size * WORDMARK_HEIGHT) / POPPINS_ASCENT,
             fontFamily: "var(--font-logo), var(--font-sans), sans-serif",
+            letterSpacing: `${WORDMARK_TRACKING}em`,
+            transform: `translateY(${size * WORDMARK_DROP}px)`,
           }}
         >
           KoLab
